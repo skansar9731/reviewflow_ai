@@ -35,4 +35,25 @@ return [
         ],
     ],
 
+    'razorpay' => [
+        'enabled' => env('RAZORPAY_ENABLED', false),
+        'key_id' => env('RAZORPAY_KEY_ID'),
+        'key_secret' => env('RAZORPAY_KEY_SECRET'),
+        'webhook_secret' => env('RAZORPAY_WEBHOOK_SECRET'),
+    ],
+
+    'google_business' => [
+        'enabled' => env('GOOGLE_BUSINESS_ENABLED', false),
+        'client_id' => env('GOOGLE_BUSINESS_CLIENT_ID'),
+        'client_secret' => env('GOOGLE_BUSINESS_CLIENT_SECRET'),
+        'redirect_uri' => env('GOOGLE_BUSINESS_REDIRECT_URI'),
+    ],
+
+    'google_auth' => [
+        'enabled' => env('GOOGLE_AUTH_ENABLED', false),
+        'client_id' => env('GOOGLE_AUTH_CLIENT_ID'),
+        'client_secret' => env('GOOGLE_AUTH_CLIENT_SECRET'),
+        'redirect_uri' => env('GOOGLE_AUTH_REDIRECT_URI'),
+    ],
+
 ];

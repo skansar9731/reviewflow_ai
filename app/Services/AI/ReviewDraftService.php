@@ -7,15 +7,17 @@ use Throwable;
 
 class ReviewDraftService
 {
-    public function __construct(private readonly TemplateFallbackProvider $fallbackProvider)
-    {
+    public function __construct(
+        private readonly TemplateFallbackProvider $fallbackProvider,
+        private readonly AiConfigurationService $aiConfig,
+    ) {
     }
 
     public function generate(ReviewDraftContext $context): ReviewDraftResult
     {
-        $driver = (string) config('reviewflow.ai.driver', 'fallback');
+        $providers = $this->aiConfig->providerAttemptOrder();
 
-        if ($driver === 'fallback') {
+        if ($providers === []) {
             $suggestions = $this->sanitizeSuggestions($this->fallbackProvider->generate($context));
 
             return new ReviewDraftResult(
@@ -25,33 +27,63 @@ class ReviewDraftService
             );
         }
 
-        try {
-            $provider = $this->resolveProvider($driver);
-            $suggestions = $this->sanitizeSuggestions($provider->generate($context));
+        foreach ($providers as $driver) {
+            $start = microtime(true);
+            $modelId = $this->aiConfig->modelId($driver);
 
-            if ($suggestions === []) {
-                throw new \RuntimeException('Provider returned empty sanitized suggestions.');
+            try {
+                $provider = $this->resolveProvider($driver);
+                $suggestions = $this->sanitizeSuggestions($provider->generate($context));
+
+                if ($suggestions === []) {
+                    throw new AiProviderException('Provider returned empty sanitized suggestions.', AiExceptionClassifier::CAT_UNKNOWN, true);
+                }
+
+                $this->aiConfig->recordLog(
+                    $driver,
+                    $modelId,
+                    'review_draft',
+                    true,
+                    null,
+                    (int) round((microtime(true) - $start) * 1000)
+                );
+
+                return new ReviewDraftResult(
+                    suggestions: $suggestions,
+                    draft: $suggestions[0]['text'],
+                    usedFallback: false,
+                );
+            } catch (Throwable $exception) {
+                $classified = AiExceptionClassifier::classifyThrowable($exception);
+
+                $this->aiConfig->recordLog(
+                    $driver,
+                    $modelId,
+                    'review_draft',
+                    false,
+                    $classified['category'],
+                    (int) round((microtime(true) - $start) * 1000)
+                );
+
+                Log::warning('AI review draft generation failed.', [
+                    'driver' => $driver,
+                    'category' => $classified['category'],
+                ]);
+
+                if (! $classified['recoverable']) {
+                    break;
+                }
             }
-
-            return new ReviewDraftResult(
-                suggestions: $suggestions,
-                draft: $suggestions[0]['text'],
-                usedFallback: false,
-            );
-        } catch (Throwable $exception) {
-            Log::warning('AI review draft generation failed; using template fallback.', [
-                'driver' => $driver,
-            ]);
-
-            $fallbackSuggestions = $this->sanitizeSuggestions($this->fallbackProvider->generate($context));
-
-            return new ReviewDraftResult(
-                suggestions: $fallbackSuggestions,
-                draft: $fallbackSuggestions[0]['text'],
-                usedFallback: true,
-                notice: 'AI assistant is temporarily unavailable, so we prepared clean drafts from your selected topics. Feel free to edit before posting.',
-            );
         }
+
+        $fallbackSuggestions = $this->sanitizeSuggestions($this->fallbackProvider->generate($context));
+
+        return new ReviewDraftResult(
+            suggestions: $fallbackSuggestions,
+            draft: $fallbackSuggestions[0]['text'],
+            usedFallback: true,
+            notice: 'AI assistant is temporarily unavailable, so we prepared clean drafts from your selected topics. Feel free to edit before posting.',
+        );
     }
 
     protected function resolveProvider(string $driver): ReviewDraftProviderInterface

@@ -10,6 +10,7 @@ uses(RefreshDatabase::class);
 
 test('active business public review page loads without login and displays business details', function () {
     $owner = User::factory()->create(['email' => 'private-owner@example.com']);
+    grantUserSubscription($owner);
 
     $this->actingAs($owner)->post('/businesses', [
         'name' => 'GSM Digital Solution',
@@ -30,6 +31,7 @@ test('active business public review page loads without login and displays busine
 test('public review page displays configured logo and falls back to initials without logo', function () {
     Storage::fake('public');
     $owner = User::factory()->create();
+    grantUserSubscription($owner);
 
     $this->actingAs($owner)->post('/businesses', [
         'name' => 'Logo Cafe',
@@ -56,6 +58,7 @@ test('public review page displays configured logo and falls back to initials wit
 
 test('public review page respects custom welcome heading, subheading, and safe branding colors', function () {
     $owner = User::factory()->create();
+    grantUserSubscription($owner);
 
     $this->actingAs($owner)->post('/businesses', [
         'name' => 'Hotel Sun',
@@ -63,6 +66,7 @@ test('public review page respects custom welcome heading, subheading, and safe b
     ]);
 
     $business = Business::where('slug', 'hotel-sun')->firstOrFail();
+    subscribeBusiness($business, $owner);
 
     $this->actingAs($owner)->patch(route('businesses.settings.update', $business), [
         'default_tone' => 'warm',
@@ -84,6 +88,7 @@ test('public review page respects custom welcome heading, subheading, and safe b
 
 test('unsafe css values in branding colors fall back to default theme', function () {
     $owner = User::factory()->create();
+    grantUserSubscription($owner);
 
     $this->actingAs($owner)->post('/businesses', [
         'name' => 'Safe Theme Co',
@@ -106,6 +111,7 @@ test('unsafe css values in branding colors fall back to default theme', function
 
 test('disabled public page, inactive business, and invalid slug return 404', function () {
     $owner = User::factory()->create();
+    grantUserSubscription($owner);
 
     $this->actingAs($owner)->post('/businesses', [
         'name' => 'Disabled Page Biz',
@@ -131,6 +137,8 @@ test('disabled public page, inactive business, and invalid slug return 404', fun
 test('business A and business B public pages are strictly isolated', function () {
     $ownerA = User::factory()->create();
     $ownerB = User::factory()->create();
+    grantUserSubscription($ownerA);
+    grantUserSubscription($ownerB);
 
     $this->actingAs($ownerA)->post('/businesses', [
         'name' => 'Alpha Bakery',
@@ -154,6 +162,7 @@ test('business A and business B public pages are strictly isolated', function ()
 
 test('experience topics load defaults and custom topics and reject invalid selections', function () {
     $owner = User::factory()->create();
+    grantUserSubscription($owner);
 
     $this->actingAs($owner)->post('/businesses', [
         'name' => 'Bluebell',
@@ -162,6 +171,7 @@ test('experience topics load defaults and custom topics and reject invalid selec
     ]);
 
     $business = Business::where('slug', 'bluebell')->firstOrFail();
+    subscribeBusiness($business, $owner);
 
     // Default category topics load
     $this->get(route('public.review.show', 'bluebell'))
@@ -205,6 +215,7 @@ test('experience topics load defaults and custom topics and reject invalid selec
 
 test('business details page shows public review URL and preview status', function () {
     $owner = User::factory()->create();
+    grantUserSubscription($owner);
 
     $this->actingAs($owner)->post('/businesses', [
         'name' => 'Preview Test Biz',
@@ -212,6 +223,7 @@ test('business details page shows public review URL and preview status', functio
     ]);
 
     $business = Business::where('slug', 'preview-test-biz')->firstOrFail();
+    subscribeBusiness($business, $owner);
 
     $this->actingAs($owner)
         ->get(route('businesses.show', $business))

@@ -18,7 +18,13 @@ class DashboardController extends Controller
                 $query->where('owner_id', $user->getKey())
                     ->orWhereHas('users', fn ($q) => $q->where('users.id', $user->getKey()));
             })
-            ->with(['setting', 'owner'])
+            ->with([
+                'setting',
+                'owner',
+                'latestSubscription.plan',
+                'subscriptions.plan',
+                'subscriptionPayments.plan',
+            ])
             ->latest()
             ->get();
 

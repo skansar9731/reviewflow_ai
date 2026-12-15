@@ -132,5 +132,16 @@ return [
         'trim',
         explode(',', (string) env('REVIEWFLOW_SUPER_ADMIN_EMAILS', ''))
     ))),
+
+    'android' => [
+        'package_id' => env('ANDROID_TWA_PACKAGE_ID', 'com.gsmdigitalsolutions.ai'),
+        'apk_filename' => env('ANDROID_APK_FILENAME', 'gsm-digital-solutions-ai.apk'),
+        'apk_version' => env('ANDROID_APK_VERSION'),
+        'apk_release_date' => env('ANDROID_APK_RELEASE_DATE'),
+        'sha256_fingerprints' => array_values(array_filter(array_map(
+            'trim',
+            explode(',', (string) env('ANDROID_TWA_SHA256_FINGERPRINTS', ''))
+        ))),
+    ],
 ];
 

@@ -55,43 +55,43 @@
     @endif
 
     <div class="grid gap-6 lg:grid-cols-2">
-        <section class="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs">
+        <section class="min-w-0 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs sm:p-6">
             <h2 class="text-base font-semibold text-slate-900">Customer Account</h2>
             <dl class="mt-4 divide-y divide-slate-100 text-sm">
-                <div class="py-2.5 flex justify-between gap-4">
-                    <dt class="text-slate-500">Customer Name</dt>
-                    <dd class="font-medium text-slate-900">{{ $business->owner?->name }}</dd>
+                <div class="flex flex-col gap-1 py-2.5 sm:flex-row sm:justify-between sm:gap-4">
+                    <dt class="shrink-0 text-slate-500">Customer Name</dt>
+                    <dd class="min-w-0 font-medium text-slate-900 sm:text-right">{{ $business->owner?->name }}</dd>
                 </div>
-                <div class="py-2.5 flex justify-between gap-4">
-                    <dt class="text-slate-500">Customer Email</dt>
-                    <dd class="font-medium text-slate-900">{{ $business->owner?->email }}</dd>
+                <div class="flex flex-col gap-1 py-2.5 sm:flex-row sm:justify-between sm:gap-4">
+                    <dt class="shrink-0 text-slate-500">Customer Email</dt>
+                    <dd class="min-w-0 break-all font-medium text-slate-900 sm:text-right">{{ $business->owner?->email }}</dd>
                 </div>
-                <div class="py-2.5 flex justify-between gap-4">
-                    <dt class="text-slate-500">Created Date</dt>
-                    <dd class="text-slate-700">{{ $business->created_at?->format('M d, Y H:i') }}</dd>
+                <div class="flex flex-col gap-1 py-2.5 sm:flex-row sm:justify-between sm:gap-4">
+                    <dt class="shrink-0 text-slate-500">Created Date</dt>
+                    <dd class="text-slate-700 sm:text-right">{{ $business->created_at?->format('M d, Y H:i') }}</dd>
                 </div>
             </dl>
         </section>
 
-        <section class="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs">
+        <section class="min-w-0 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs sm:p-6">
             <h2 class="text-base font-semibold text-slate-900">Business Profile</h2>
             <dl class="mt-4 divide-y divide-slate-100 text-sm">
-                <div class="py-2.5 flex justify-between gap-4">
-                    <dt class="text-slate-500">Slug</dt>
-                    <dd><code>{{ $business->slug }}</code></dd>
+                <div class="flex flex-col gap-1 py-2.5 sm:flex-row sm:justify-between sm:gap-4">
+                    <dt class="shrink-0 text-slate-500">Slug</dt>
+                    <dd class="min-w-0 break-all sm:text-right"><code>{{ $business->slug }}</code></dd>
                 </div>
-                <div class="py-2.5 flex justify-between gap-4">
-                    <dt class="text-slate-500">Public Review URL</dt>
-                    <dd class="truncate">
+                <div class="flex flex-col gap-1 py-2.5 sm:flex-row sm:justify-between sm:gap-4">
+                    <dt class="shrink-0 text-slate-500">Public Review URL</dt>
+                    <dd class="min-w-0 break-all sm:text-right">
                         <a href="{{ route('public.review.show', $business->slug) }}" target="_blank" rel="noopener noreferrer"
                            class="font-medium text-indigo-600 hover:text-indigo-700">
                             {{ route('public.review.show', $business->slug) }}
                         </a>
                     </dd>
                 </div>
-                <div class="py-2.5 flex justify-between gap-4">
-                    <dt class="text-slate-500">Google Review URL</dt>
-                    <dd class="truncate">
+                <div class="flex flex-col gap-1 py-2.5 sm:flex-row sm:justify-between sm:gap-4">
+                    <dt class="shrink-0 text-slate-500">Google Review URL</dt>
+                    <dd class="min-w-0 break-all sm:text-right">
                         @if ($business->google_review_url)
                             <a href="{{ $business->google_review_url }}" target="_blank" rel="noopener noreferrer"
                                class="font-medium text-indigo-600 hover:text-indigo-700">
@@ -106,7 +106,7 @@
         </section>
     </div>
 
-    <div class="mt-6">
+    <div class="mt-6 min-w-0">
         <x-funnel-analytics-panel
             :analytics="$analytics"
             :filter-route="route('admin.businesses.show', $business)"

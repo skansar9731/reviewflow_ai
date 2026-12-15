@@ -8,6 +8,7 @@ uses(RefreshDatabase::class);
 
 test('draft page presents multiple distinct AI review suggestions and single Copy Review & Open Google button', function () {
     $owner = User::factory()->create();
+    grantUserSubscription($owner);
 
     $this->actingAs($owner)->post('/businesses', [
         'name' => 'Green Leaf Cafe',
@@ -63,6 +64,7 @@ test('draft page presents multiple distinct AI review suggestions and single Cop
 
 test('negative or neutral experiences are supported honestly and still allow Google handoff', function () {
     $owner = User::factory()->create();
+    grantUserSubscription($owner);
 
     $this->actingAs($owner)->post('/businesses', [
         'name' => 'City Care Clinic',
@@ -84,6 +86,8 @@ test('negative or neutral experiences are supported honestly and still allow Goo
 test('different businesses use their own isolated Google Review URLs', function () {
     $ownerA = User::factory()->create();
     $ownerB = User::factory()->create();
+    grantUserSubscription($ownerA);
+    grantUserSubscription($ownerB);
 
     $this->actingAs($ownerA)->post('/businesses', [
         'name' => 'Business Alpha',
@@ -113,6 +117,7 @@ test('different businesses use their own isolated Google Review URLs', function 
 
 test('google review URL requires valid HTTPS URL during business creation and update', function () {
     $owner = User::factory()->create();
+    grantUserSubscription($owner);
 
     $this->actingAs($owner)->post('/businesses', [
         'name' => 'Insecure Link Biz',
@@ -127,6 +132,7 @@ test('google review URL requires valid HTTPS URL during business creation and up
     ])->assertRedirect();
 
     $business = Business::where('slug', 'valid-link-biz')->firstOrFail();
+    subscribeBusiness($business, $owner);
 
     $this->actingAs($owner)->put(route('businesses.update', $business), [
         'name' => 'Valid Link Biz',
@@ -164,6 +170,7 @@ test('super admin check uses configured emails without exposing access to regula
 
 test('customer-facing pages display GSM DIGITAL SOLUTIONS AI branding without ReviewFlow AI text', function () {
     $owner = User::factory()->create();
+    grantUserSubscription($owner);
 
     $this->actingAs($owner)->post('/businesses', [
         'name' => 'Brand Check Biz',

@@ -37,6 +37,12 @@ class BusinessController extends Controller
             $request->file('logo')
         );
 
+        if (! $request->user()->isSuperAdmin() && ! $business->hasActiveSubscription()) {
+            return redirect()
+                ->route('subscription.index', ['business' => $business->getKey()])
+                ->with('status', 'Business created! Choose a subscription plan below to activate and unlock all features.');
+        }
+
         return redirect()
             ->route('businesses.show', $business)
             ->with('status', 'Business created successfully.');

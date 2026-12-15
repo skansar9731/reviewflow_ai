@@ -11,6 +11,7 @@ uses(RefreshDatabase::class);
 
 test('valid experience topics produce a review draft with business context and customer note', function () {
     $owner = User::factory()->create(['email' => 'secret-owner@example.com']);
+    grantUserSubscription($owner);
 
     $this->actingAs($owner)->post('/businesses', [
         'name' => 'Sunrise Bakery',
@@ -69,6 +70,7 @@ test('mocked Gemini AI provider generates draft, strips unsafe tags, and passes 
     ]);
 
     $owner = User::factory()->create();
+    grantUserSubscription($owner);
     $this->actingAs($owner)->post('/businesses', [
         'name' => 'Apex Motors',
         'category' => 'Automobile / Service Center',
@@ -102,6 +104,7 @@ test('AI provider failure triggers safe template fallback without exposing error
     ]);
 
     $owner = User::factory()->create();
+    grantUserSubscription($owner);
     $this->actingAs($owner)->post('/businesses', [
         'name' => 'Hotel Horizon',
         'category' => 'Hotel / Hospitality',
@@ -122,6 +125,7 @@ test('AI provider failure triggers safe template fallback without exposing error
 
 test('language selection and tone selection work on regenerate', function () {
     $owner = User::factory()->create();
+    grantUserSubscription($owner);
     $this->actingAs($owner)->post('/businesses', [
         'name' => 'Metro Mart',
         'category' => 'Retail / Shop',
@@ -159,6 +163,7 @@ test('language selection and tone selection work on regenerate', function () {
 
 test('regeneration is rate limited to prevent abuse', function () {
     $owner = User::factory()->create();
+    grantUserSubscription($owner);
     $this->actingAs($owner)->post('/businesses', [
         'name' => 'Rate Limit Shop',
         'category' => 'Retail / Shop',
@@ -186,6 +191,7 @@ test('regeneration is rate limited to prevent abuse', function () {
 
 test('missing Google Review URL is handled gracefully on draft page', function () {
     $owner = User::factory()->create();
+    grantUserSubscription($owner);
     $this->actingAs($owner)->post('/businesses', [
         'name' => 'No Google Link Biz',
         'category' => 'Education',
@@ -243,6 +249,7 @@ test('mocked OpenAI provider generates 3 suggestions on 200 response', function 
     ]);
 
     $owner = User::factory()->create();
+    grantUserSubscription($owner);
     $this->actingAs($owner)->post('/businesses', [
         'name' => 'Bright Clinic',
         'category' => 'Healthcare / Clinic',
@@ -260,6 +267,7 @@ test('mocked OpenAI provider generates 3 suggestions on 200 response', function 
 
 test('AI timeout, server error, malformed JSON, and empty output all trigger safe fallback', function () {
     $owner = User::factory()->create();
+    grantUserSubscription($owner);
     $this->actingAs($owner)->post('/businesses', [
         'name' => 'Resilient Shop',
         'category' => 'Retail / Shop',

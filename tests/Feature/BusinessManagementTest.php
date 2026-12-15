@@ -22,6 +22,7 @@ test('dashboard shows empty state when user has no businesses', function () {
 test('user can create business with unique slug, owner membership, default settings, and logo upload', function () {
     Storage::fake('public');
     $user = User::factory()->create();
+    grantUserSubscription($user);
 
     $logo = UploadedFile::fake()->image('my-unsafe-logo-name.png', 200, 200);
 
@@ -50,7 +51,7 @@ test('user can create business with unique slug, owner membership, default setti
     $pivot = $business->users()->whereKey($user->id)->first()?->pivot;
     expect($pivot?->role)->toBe(BusinessUser::ROLE_OWNER);
 
-    $response->assertRedirect(route('businesses.show', $business));
+    $response->assertRedirect(route('subscription.index', ['business' => $business->id]));
 
     // Creating another business with the same name generates a unique slug variation
     $this->actingAs($user)->post('/businesses', [
@@ -63,6 +64,7 @@ test('user can create business with unique slug, owner membership, default setti
 
 test('user can specify custom category when Other is selected', function () {
     $user = User::factory()->create();
+    grantUserSubscription($user);
 
     $this->actingAs($user)->post('/businesses', [
         'name' => 'Paws & Claws',
@@ -76,6 +78,7 @@ test('user can specify custom category when Other is selected', function () {
 
 test('owner can update business profile and settings', function () {
     $owner = User::factory()->create();
+    grantUserSubscription($owner);
 
     $this->actingAs($owner)->post('/businesses', [
         'name' => 'Apex Dental',
@@ -83,6 +86,7 @@ test('owner can update business profile and settings', function () {
     ]);
 
     $business = Business::where('slug', 'apex-dental')->firstOrFail();
+    subscribeBusiness($business, $owner);
 
     $this->actingAs($owner)
         ->put(route('businesses.update', $business), [
@@ -120,6 +124,7 @@ test('owner can update business profile and settings', function () {
 test('unauthorized users cannot view, edit, update, or delete another users business', function () {
     $owner = User::factory()->create();
     $outsider = User::factory()->create();
+    grantUserSubscription($owner);
 
     $this->actingAs($owner)->post('/businesses', [
         'name' => 'Private Clinic',
@@ -127,6 +132,7 @@ test('unauthorized users cannot view, edit, update, or delete another users busi
     ]);
 
     $business = Business::where('slug', 'private-clinic')->firstOrFail();
+    subscribeBusiness($business, $owner);
 
     $this->actingAs($outsider)->get(route('businesses.show', $business))->assertForbidden();
     $this->actingAs($outsider)->get(route('businesses.edit', $business))->assertForbidden();
@@ -147,6 +153,7 @@ test('unauthorized users cannot view, edit, update, or delete another users busi
 test('authorized member can view and update business but cannot delete it', function () {
     $owner = User::factory()->create();
     $member = User::factory()->create();
+    grantUserSubscription($owner);
 
     $this->actingAs($owner)->post('/businesses', [
         'name' => 'Shared Salon',
@@ -154,6 +161,7 @@ test('authorized member can view and update business but cannot delete it', func
     ]);
 
     $business = Business::where('slug', 'shared-salon')->firstOrFail();
+    subscribeBusiness($business, $owner);
     $business->users()->attach($member->id, ['role' => BusinessUser::ROLE_MEMBER]);
 
     $this->actingAs($member)->get(route('businesses.show', $business))->assertOk();
@@ -166,6 +174,7 @@ test('authorized member can view and update business but cannot delete it', func
 test('small PNG and JPG logo uploads work on create and update and invalid logos show clear errors', function () {
     Storage::fake('public');
     $owner = User::factory()->create();
+    grantUserSubscription($owner);
 
     $png = UploadedFile::fake()->image('small-logo.png', 150, 150)->size(120);
 
@@ -176,6 +185,7 @@ test('small PNG and JPG logo uploads work on create and update and invalid logos
     ])->assertRedirect();
 
     $business = Business::where('slug', 'logo-upload-biz')->firstOrFail();
+    subscribeBusiness($business, $owner);
     $firstLogoPath = $business->logo_path;
 
     expect($firstLogoPath)->not->toBeNull();

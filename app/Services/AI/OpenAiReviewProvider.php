@@ -9,8 +9,10 @@ class OpenAiReviewProvider implements ReviewDraftProviderInterface
 {
     use ParsesJsonSuggestions;
 
-    public function __construct(private readonly ReviewPromptBuilder $promptBuilder)
-    {
+    public function __construct(
+        private readonly ReviewPromptBuilder $promptBuilder,
+        private readonly AiConfigurationService $aiConfig,
+    ) {
     }
 
     /**
@@ -18,13 +20,13 @@ class OpenAiReviewProvider implements ReviewDraftProviderInterface
      */
     public function generate(ReviewDraftContext $context): array
     {
-        $apiKey = config('reviewflow.ai.openai.api_key');
-        $model = config('reviewflow.ai.openai.model', 'gpt-4o-mini');
-        $baseUrl = rtrim((string) config('reviewflow.ai.openai.base_url', 'https://api.openai.com/v1'), '/');
-        $timeout = (int) config('reviewflow.ai.timeout', 12);
+        $apiKey = $this->aiConfig->apiKey('openai');
+        $model = $this->aiConfig->modelId('openai');
+        $baseUrl = $this->aiConfig->openaiBaseUrl();
+        $timeout = $this->aiConfig->timeout();
 
         if (! is_string($apiKey) || trim($apiKey) === '') {
-            throw new RuntimeException('OpenAI API key is not configured.');
+            throw new AiProviderException('OpenAI API key is not configured.', AiExceptionClassifier::CAT_AUTH, true);
         }
 
         $response = Http::timeout($timeout)
@@ -47,7 +49,17 @@ class OpenAiReviewProvider implements ReviewDraftProviderInterface
             ]);
 
         if (! $response->successful()) {
-            throw new RuntimeException('OpenAI API request failed with status ' . $response->status());
+            $classified = AiExceptionClassifier::classifyHttpFailure(
+                $response->status(),
+                (string) (data_get($response->json(), 'error.message') ?? '')
+            );
+
+            throw new AiProviderException(
+                $classified['safe_message'],
+                $classified['category'],
+                $classified['recoverable'],
+                $classified['mark_deprecated']
+            );
         }
 
         $text = data_get($response->json(), 'choices.0.message.content');

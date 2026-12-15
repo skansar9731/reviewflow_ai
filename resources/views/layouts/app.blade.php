@@ -25,6 +25,22 @@
                        class="rounded-lg px-3 py-2 text-sm font-medium transition {{ request()->routeIs('businesses.create') ? 'bg-indigo-50 text-indigo-700' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900' }}">
                         New Business
                     </a>
+                    <a href="{{ route('subscription.index') }}"
+                       class="rounded-lg px-3 py-2 text-sm font-medium transition {{ request()->routeIs('subscription.*') ? 'bg-indigo-50 text-indigo-700' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900' }}">
+                        Subscription
+                    </a>
+                    <a href="{{ route('invoices.index') }}"
+                       class="rounded-lg px-3 py-2 text-sm font-medium transition {{ request()->routeIs('invoices.*') ? 'bg-indigo-50 text-indigo-700' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900' }}">
+                        My Invoices
+                    </a>
+                    <a href="{{ route('google-reviews.index') }}"
+                       class="rounded-lg px-3 py-2 text-sm font-medium transition {{ request()->routeIs('google-reviews.*') ? 'bg-indigo-50 text-indigo-700' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900' }}">
+                        Google Reviews
+                    </a>
+                    <a href="{{ route('downloads.index') }}"
+                       class="rounded-lg px-3 py-2 text-sm font-medium transition {{ request()->routeIs('downloads.*') ? 'bg-indigo-50 text-indigo-700' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900' }}">
+                        App Downloads
+                    </a>
                     @if (auth()->user()->isSuperAdmin())
                         <a href="{{ route('admin.dashboard') }}"
                            class="rounded-lg px-3 py-2 text-sm font-semibold text-violet-700 transition hover:bg-violet-50">
@@ -69,6 +85,22 @@
                 <a href="{{ route('businesses.create') }}"
                    class="block rounded-lg px-3 py-2 text-sm font-medium {{ request()->routeIs('businesses.create') ? 'bg-indigo-50 text-indigo-700' : 'text-slate-700 hover:bg-slate-100' }}">
                     New Business
+                </a>
+                <a href="{{ route('subscription.index') }}"
+                   class="block rounded-lg px-3 py-2 text-sm font-medium {{ request()->routeIs('subscription.*') ? 'bg-indigo-50 text-indigo-700' : 'text-slate-700 hover:bg-slate-100' }}">
+                    Subscription
+                </a>
+                <a href="{{ route('invoices.index') }}"
+                   class="block rounded-lg px-3 py-2 text-sm font-medium {{ request()->routeIs('invoices.*') ? 'bg-indigo-50 text-indigo-700' : 'text-slate-700 hover:bg-slate-100' }}">
+                    My Invoices
+                </a>
+                <a href="{{ route('google-reviews.index') }}"
+                   class="block rounded-lg px-3 py-2 text-sm font-medium {{ request()->routeIs('google-reviews.*') ? 'bg-indigo-50 text-indigo-700' : 'text-slate-700 hover:bg-slate-100' }}">
+                    Google Reviews
+                </a>
+                <a href="{{ route('downloads.index') }}"
+                   class="block rounded-lg px-3 py-2 text-sm font-medium {{ request()->routeIs('downloads.*') ? 'bg-indigo-50 text-indigo-700' : 'text-slate-700 hover:bg-slate-100' }}">
+                    App Downloads
                 </a>
                 @if (auth()->user()->isSuperAdmin())
                     <a href="{{ route('admin.dashboard') }}"

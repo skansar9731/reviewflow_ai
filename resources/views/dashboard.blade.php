@@ -9,14 +9,34 @@
             </p>
         </div>
 
-        <a href="{{ route('businesses.create') }}"
-           class="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2">
-            <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                <path d="M10.75 4.75a.75.75 0 00-1.5 0v4.5h-4.5a.75.75 0 000 1.5h4.5v4.5a.75.75 0 001.5 0v-4.5h4.5a.75.75 0 000-1.5h-4.5v-4.5z" />
-            </svg>
-            Create Business
-        </a>
+        @if ($user->hasActiveSubscription() || $businesses->isEmpty())
+            <a href="{{ route('businesses.create') }}"
+               class="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2">
+                <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                    <path d="M10.75 4.75a.75.75 0 00-1.5 0v4.5h-4.5a.75.75 0 000 1.5h4.5v4.5a.75.75 0 001.5 0v-4.5h4.5a.75.75 0 000-1.5h-4.5v-4.5z" />
+                </svg>
+                Create Business
+            </a>
+        @else
+            <a href="{{ route('subscription.index') }}"
+               class="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700">
+                Choose Subscription Plan
+            </a>
+        @endif
     </div>
+
+    @if ($businesses->isNotEmpty() && ! $user->hasActiveSubscription())
+        <div role="status" class="mb-6 flex flex-col gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+                <p class="font-semibold">Active Subscription Required</p>
+                <p class="text-xs text-amber-800">Subscribe to an active plan to unlock business editing, QR codes, and analytics.</p>
+            </div>
+            <a href="{{ route('subscription.index') }}"
+               class="inline-flex shrink-0 items-center justify-center rounded-xl bg-amber-900 px-4 py-2 text-xs font-semibold text-white hover:bg-amber-800">
+                View Plans
+            </a>
+        </div>
+    @endif
 
     <div class="mb-8 grid gap-4 sm:grid-cols-3">
         <div class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs">
@@ -117,22 +137,122 @@
                     </div>
 
                     <div class="mt-6 flex items-center gap-2 border-t border-slate-100 pt-4">
-                        <a href="{{ route('businesses.show', $business) }}"
-                           class="flex-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-center text-xs font-semibold text-slate-700 transition hover:bg-slate-50">
-                            Details
-                        </a>
-                        <a href="{{ route('businesses.qr.show', $business) }}"
-                           class="flex-1 rounded-xl border border-indigo-200 bg-white px-3 py-2 text-center text-xs font-semibold text-indigo-700 transition hover:bg-indigo-50">
-                            QR Code
-                        </a>
-                        <a href="{{ route('businesses.edit', $business) }}"
-                           class="flex-1 rounded-xl bg-indigo-50 px-3 py-2 text-center text-xs font-semibold text-indigo-700 transition hover:bg-indigo-100">
-                            Edit
-                        </a>
+                        @if ($user->isSuperAdmin() || $business->hasActiveSubscription())
+                            <a href="{{ route('businesses.show', $business) }}"
+                               class="flex-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-center text-xs font-semibold text-slate-700 transition hover:bg-slate-50">
+                                Details
+                            </a>
+                            <a href="{{ route('businesses.qr.show', $business) }}"
+                               class="flex-1 rounded-xl border border-indigo-200 bg-white px-3 py-2 text-center text-xs font-semibold text-indigo-700 transition hover:bg-indigo-50">
+                                QR Code
+                            </a>
+                            <a href="{{ route('businesses.edit', $business) }}"
+                               class="flex-1 rounded-xl bg-indigo-50 px-3 py-2 text-center text-xs font-semibold text-indigo-700 transition hover:bg-indigo-100">
+                                Edit
+                            </a>
+                        @else
+                            <a href="{{ route('subscription.index', ['business' => $business->id]) }}"
+                               class="flex-1 rounded-xl bg-indigo-600 px-3 py-2 text-center text-xs font-semibold text-white transition hover:bg-indigo-700">
+                                Subscribe to Unlock Features
+                            </a>
+                        @endif
                     </div>
                 </article>
             @endforeach
         </div>
+
+        <section class="mt-8 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs sm:p-6">
+            <div class="border-b border-slate-100 pb-4">
+                <h2 class="text-base font-semibold text-slate-900">Your Subscriptions</h2>
+                <p class="mt-0.5 text-xs text-slate-500">Current plan validity, payment receipts, and subscription history for your businesses.</p>
+            </div>
+
+            <div class="mt-5 space-y-5">
+                @foreach ($businesses as $business)
+                    @php
+                        $currentSub = $business->latestSubscription;
+                        $previousSubs = $business->subscriptions->filter(fn ($s) => $currentSub && $s->id !== $currentSub->id);
+                        $payments = $business->subscriptionPayments;
+                    @endphp
+                    <div class="rounded-2xl border border-slate-200/80 bg-slate-50/50 p-4 sm:p-5">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <h3 class="text-sm font-bold text-slate-900">{{ $business->name }}</h3>
+                            @if ($currentSub)
+                                @php($eff = $currentSub->effectiveStatus())
+                                <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold {{ match($eff) { 'active' => 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-600/20', 'expiring_soon' => 'bg-amber-50 text-amber-700 ring-1 ring-amber-600/20', 'expired' => 'bg-rose-50 text-rose-700 ring-1 ring-rose-600/20', 'pending' => 'bg-indigo-50 text-indigo-700 ring-1 ring-indigo-600/20', default => 'bg-slate-100 text-slate-600' } }}">
+                                    {{ $currentSub->statusLabel() }}
+                                </span>
+                            @else
+                                <span class="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600">
+                                    No Active Plan
+                                </span>
+                            @endif
+                        </div>
+
+                        @if ($currentSub)
+                            <div class="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-5">
+                                <div class="rounded-xl bg-white p-3 text-xs shadow-2xs">
+                                    <p class="text-slate-400">Current Plan</p>
+                                    <p class="mt-0.5 font-semibold text-slate-900">{{ $currentSub->plan?->name }}</p>
+                                </div>
+                                <div class="rounded-xl bg-white p-3 text-xs shadow-2xs">
+                                    <p class="text-slate-400">Plan Price</p>
+                                    <p class="mt-0.5 font-semibold text-slate-900">{{ $currentSub->formattedAmount() }}</p>
+                                </div>
+                                <div class="rounded-xl bg-white p-3 text-xs shadow-2xs">
+                                    <p class="text-slate-400">Start Date</p>
+                                    <p class="mt-0.5 font-semibold text-slate-900">{{ $currentSub->starts_at?->format('M d, Y') }}</p>
+                                </div>
+                                <div class="rounded-xl bg-white p-3 text-xs shadow-2xs">
+                                    <p class="text-slate-400">Expiry Date</p>
+                                    <p class="mt-0.5 font-semibold text-slate-900">{{ $currentSub->expires_at?->format('M d, Y') }}</p>
+                                </div>
+                                <div class="col-span-2 rounded-xl bg-white p-3 text-xs shadow-2xs sm:col-span-1">
+                                    <p class="text-slate-400">Days Remaining</p>
+                                    <p class="mt-0.5 font-bold text-indigo-700">{{ $currentSub->daysRemaining() }} {{ Str::plural('day', $currentSub->daysRemaining()) }}</p>
+                                </div>
+                            </div>
+
+                            <div class="mt-4 grid gap-4 md:grid-cols-2">
+                                <div class="rounded-xl bg-white p-3.5 text-xs">
+                                    <p class="font-semibold text-slate-800">Payment History</p>
+                                    @if ($payments->isEmpty())
+                                        <p class="mt-1.5 text-slate-500">No payments recorded yet.</p>
+                                    @else
+                                        <ul class="mt-2 space-y-1.5">
+                                            @foreach ($payments as $pay)
+                                                <li class="flex items-center justify-between gap-2 border-b border-slate-100 pb-1 last:border-0 last:pb-0">
+                                                    <span class="text-slate-700">{{ $pay->formattedAmount() }} ({{ $pay->methodLabel() }})</span>
+                                                    <span class="text-slate-500">{{ ucfirst($pay->payment_status) }} · {{ $pay->payment_date?->format('M d, Y') ?? 'Pending' }}</span>
+                                                </li>
+                                            @endforeach
+                                        </ul>
+                                    @endif
+                                </div>
+
+                                <div class="rounded-xl bg-white p-3.5 text-xs">
+                                    <p class="font-semibold text-slate-800">Previous Subscriptions</p>
+                                    @if ($previousSubs->isEmpty())
+                                        <p class="mt-1.5 text-slate-500">No previous subscriptions.</p>
+                                    @else
+                                        <ul class="mt-2 space-y-1.5">
+                                            @foreach ($previousSubs as $prev)
+                                                <li class="flex items-center justify-between gap-2 border-b border-slate-100 pb-1 last:border-0 last:pb-0">
+                                                    <span class="text-slate-700">{{ $prev->plan?->name }} ({{ $prev->statusLabel() }})</span>
+                                                    <span class="text-slate-500">{{ $prev->starts_at?->format('M d, Y') }} &rarr; {{ $prev->expires_at?->format('M d, Y') }}</span>
+                                                </li>
+                                            @endforeach
+                                        </ul>
+                                    @endif
+                                </div>
+                            </div>
+                        @else
+                            <p class="mt-2 text-xs text-slate-500">No subscription assigned yet. Contact GSM DIGITAL SOLUTIONS AI to activate a plan.</p>
+                        @endif
+                    </div>
+                @endforeach
+            </div>
+        </section>
     @endif
 </x-app-layout>
 

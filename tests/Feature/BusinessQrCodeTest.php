@@ -11,6 +11,7 @@ uses(RefreshDatabase::class);
 
 test('authorized owner can view QR management page with public URL and preview', function () {
     $owner = User::factory()->create();
+    grantUserSubscription($owner);
 
     $this->actingAs($owner)->post('/businesses', [
         'name' => 'GSM Digital Solution',
@@ -19,6 +20,7 @@ test('authorized owner can view QR management page with public URL and preview',
     ]);
 
     $business = Business::where('slug', 'gsm-digital-solution')->firstOrFail();
+    subscribeBusiness($business, $owner);
     $expectedUrl = route('public.review.show', 'gsm-digital-solution');
 
     $this->actingAs($owner)
@@ -32,6 +34,7 @@ test('authorized owner can view QR management page with public URL and preview',
 
 test('unauthorized user cannot access another business QR management, download, or print pages', function () {
     $owner = User::factory()->create();
+    grantUserSubscription($owner);
     $outsider = User::factory()->create();
 
     $this->actingAs($owner)->post('/businesses', [
@@ -40,6 +43,7 @@ test('unauthorized user cannot access another business QR management, download, 
     ]);
 
     $business = Business::where('slug', 'private-studio')->firstOrFail();
+    subscribeBusiness($business, $owner);
 
     $this->actingAs($outsider)->get(route('businesses.qr.show', $business))->assertForbidden();
     $this->actingAs($outsider)->get(route('businesses.qr.download', ['business' => $business, 'format' => 'png']))->assertForbidden();
@@ -53,6 +57,7 @@ test('QR service generates unique QR codes encoding configured APP_URL', functio
     url()->forceScheme('https');
 
     $owner = User::factory()->create();
+    grantUserSubscription($owner);
 
     $this->actingAs($owner)->post('/businesses', [
         'name' => 'Alpha Store',
@@ -78,6 +83,7 @@ test('QR service generates unique QR codes encoding configured APP_URL', functio
 
 test('QR download returns high-resolution PNG and crisp SVG with business-specific filenames', function () {
     $owner = User::factory()->create();
+    grantUserSubscription($owner);
 
     $this->actingAs($owner)->post('/businesses', [
         'name' => 'GSM Digital Solution',
@@ -85,6 +91,7 @@ test('QR download returns high-resolution PNG and crisp SVG with business-specif
     ]);
 
     $business = Business::where('slug', 'gsm-digital-solution')->firstOrFail();
+    subscribeBusiness($business, $owner);
 
     $pngResponse = $this->actingAs($owner)
         ->get(route('businesses.qr.download', ['business' => $business, 'format' => 'png']));
@@ -114,6 +121,7 @@ test('QR download returns high-resolution PNG and crisp SVG with business-specif
 test('print page renders cleanly with and without a business logo', function () {
     Storage::fake('public');
     $owner = User::factory()->create();
+    grantUserSubscription($owner);
 
     $this->actingAs($owner)->post('/businesses', [
         'name' => 'No Logo Cafe',
@@ -128,6 +136,8 @@ test('print page renders cleanly with and without a business logo', function () 
 
     $noLogo = Business::where('slug', 'no-logo-cafe')->firstOrFail();
     $withLogo = Business::where('slug', 'logo-bistro')->firstOrFail();
+    subscribeBusiness($noLogo, $owner);
+    subscribeBusiness($withLogo, $owner);
 
     $this->actingAs($owner)
         ->get(route('businesses.qr.print', $noLogo))
@@ -148,6 +158,7 @@ test('print page renders cleanly with and without a business logo', function () 
 
 test('inactive and disabled businesses show safe warning on QR management page', function () {
     $owner = User::factory()->create();
+    grantUserSubscription($owner);
 
     $this->actingAs($owner)->post('/businesses', [
         'name' => 'Paused Shop',
@@ -155,6 +166,7 @@ test('inactive and disabled businesses show safe warning on QR management page',
     ]);
 
     $business = Business::where('slug', 'paused-shop')->firstOrFail();
+    subscribeBusiness($business, $owner);
     $business->setting->update(['is_public_page_enabled' => false]);
 
     $this->actingAs($owner)

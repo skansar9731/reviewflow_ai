@@ -13,6 +13,7 @@ uses(RefreshDatabase::class);
 
 test('public page view, experience selection, draft generation, and handoff record privacy-safe aggregate metrics', function () {
     $owner = User::factory()->create();
+    grantUserSubscription($owner);
 
     $this->actingAs($owner)->post('/businesses', [
         'name' => 'Funnel Cafe',
@@ -53,6 +54,7 @@ test('failed AI provider generation does not count as successful DRAFT_GENERATED
     Http::fake(['*' => Http::response(['error' => 'quota exceeded'], 429)]);
 
     $owner = User::factory()->create();
+    grantUserSubscription($owner);
     $this->actingAs($owner)->post('/businesses', [
         'name' => 'Fallback Metrics Biz',
         'category' => 'Retail / Shop',
@@ -72,11 +74,13 @@ test('failed AI provider generation does not count as successful DRAFT_GENERATED
 
 test('analytics date filters and empty state work accurately', function () {
     $owner = User::factory()->create();
+    grantUserSubscription($owner);
     $this->actingAs($owner)->post('/businesses', [
         'name' => 'Filter Metrics Biz',
         'category' => 'Retail / Shop',
     ]);
     $business = Business::where('slug', 'filter-metrics-biz')->firstOrFail();
+    subscribeBusiness($business, $owner);
 
     // Empty state initially
     $this->actingAs($owner)
@@ -118,6 +122,8 @@ test('super admin sees platform-wide aggregation while customer tenant isolation
     $superAdmin = User::factory()->create(['email' => 'admin@gsmdigital.example.com']);
     $ownerA = User::factory()->create();
     $ownerB = User::factory()->create();
+    grantUserSubscription($ownerA);
+    grantUserSubscription($ownerB);
 
     $this->actingAs($ownerA)->post('/businesses', [
         'name' => 'Tenant A Biz',
@@ -130,6 +136,8 @@ test('super admin sees platform-wide aggregation while customer tenant isolation
 
     $bizA = Business::where('slug', 'tenant-a-biz')->firstOrFail();
     $bizB = Business::where('slug', 'tenant-b-biz')->firstOrFail();
+    subscribeBusiness($bizA, $ownerA);
+    subscribeBusiness($bizB, $ownerB);
 
     BusinessFunnelMetric::create([
         'business_id' => $bizA->id,
@@ -169,6 +177,7 @@ test('super admin sees platform-wide aggregation while customer tenant isolation
 
 test('analytics failures do not break the public review flow', function () {
     $owner = User::factory()->create();
+    grantUserSubscription($owner);
     $this->actingAs($owner)->post('/businesses', [
         'name' => 'Resilient Biz',
         'category' => 'Retail / Shop',
